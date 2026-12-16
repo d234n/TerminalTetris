@@ -1,3 +1,5 @@
+"""Tes untuk aturan gerakan, baris, dan penyimpanan skor."""
+
 import tempfile
 import unittest
 from pathlib import Path
