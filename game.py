@@ -50,6 +50,7 @@ def _animate_hard_drop(
     color_pairs,
     next_shape=(),
     next_block_symbol="",
+    dotted_mode=False,
 ):
     
     """Tampilkan animasi jatuh cepat, lalu kembalikan posisi akhirnya."""
@@ -72,11 +73,13 @@ def _animate_hard_drop(
             motion_blur_rows=blur_rows,
             next_shape=next_shape,
             next_block_symbol=next_block_symbol,
+            dotted_mode=dotted_mode,
         )
         time.sleep(HARD_DROP_FRAME_DELAY)
 
     return landing_y
 
+#-----------------------------------------------------------------------------
 
 def _animate_line_clear(
     stdscr,
@@ -88,6 +91,7 @@ def _animate_line_clear(
     color_pairs,
     next_shape,
     next_block_symbol,
+    dotted_mode=False,
 ):
     
     """Tampilkan baris penuh yang menghilang dari tengah selama satu detik."""
@@ -110,6 +114,7 @@ def _animate_line_clear(
             line_clear_progress=progress,
             next_shape=next_shape,
             next_block_symbol=next_block_symbol,
+            dotted_mode=dotted_mode,
         )
         if progress >= 1.0:
             return
@@ -125,6 +130,7 @@ class _TitleDemo:
         self.board = [[""] * width for _ in range(height)]
         self.color_pairs = color_pairs
         self.colored_mode = False
+        self.dotted_mode = False
         self.frame = 0
         self.last_fall = time.monotonic()
         self.drop_frames = None
@@ -238,10 +244,13 @@ def _show_title_screen(stdscr, color_pairs):
         key = stdscr.getch()
         if key == ord(" "):
             play_sound("title")
-            return demo.colored_mode
+            return demo.colored_mode, demo.dotted_mode
         if key in (ord("c"), ord("C")) and demo.color_pairs:
             play_sound("toggle_color")
             demo.colored_mode = not demo.colored_mode
+        if key in (ord("x"), ord("X")):
+            play_sound("toggle_dots")
+            demo.dotted_mode = not demo.dotted_mode
 
         now = time.monotonic()
         if now - last_blink >= PAUSE_BLINK_INTERVAL:
@@ -260,6 +269,7 @@ def _show_title_screen(stdscr, color_pairs):
             demo.color_pairs,
             motion_blur_rows,
             blink_visible,
+            demo.dotted_mode,
         )
         time.sleep(HARD_DROP_FRAME_DELAY if demo.drop_frames is not None else 0.06)
 
@@ -274,8 +284,11 @@ def main(stdscr):
     stdscr.nodelay(True)
 
     color_pairs = setup_colors()
+    start_at_title = True
     while True:
-        colored_mode = _show_title_screen(stdscr, color_pairs)
+        if start_at_title:
+            colored_mode, dotted_mode = _show_title_screen(stdscr, color_pairs)
+            start_at_title = False
 
         board = [[""] * width for _ in range(height)]
         score = 0
@@ -304,7 +317,7 @@ def main(stdscr):
             #---------------------------------------------
             if key == 27:
                 play_sound("pause")
-                action, colored_mode = pause_game(
+                action, colored_mode, dotted_mode = pause_game(
                     stdscr,
                     board,
                     shape,
@@ -315,6 +328,7 @@ def main(stdscr):
                     block_symbol,
                     colored_mode,
                     color_pairs,
+                    dotted_mode,
                 )
 
                 if action == "game_over":
@@ -333,6 +347,9 @@ def main(stdscr):
             elif key in (ord("c"), ord("C")) and color_pairs:
                 play_sound("toggle_color")
                 colored_mode = not colored_mode
+            elif key in (ord("x"), ord("X")):
+                play_sound("toggle_dots")
+                dotted_mode = not dotted_mode
             #---------------------------------------------
             if key == curses.KEY_LEFT:
                 if can_move(board, shape, x - 1, y):
@@ -344,9 +361,9 @@ def main(stdscr):
                 rotated = rotate(shape)
                 if can_move(board, rotated, x, y):
                     shape = rotated
-            elif key == curses.KEY_DOWN:
+            elif key in (curses.KEY_DOWN, curses.KEY_NPAGE):
+                play_sound("soft_drop")
                 if can_move(board, shape, x, y + 1):
-                    play_sound("soft_drop")
                     y += 1
             elif key == ord(" "):
                 y = _animate_hard_drop(
@@ -362,6 +379,7 @@ def main(stdscr):
                     color_pairs,
                     next_shape,
                     next_block_symbol,
+                    dotted_mode,
                 )
                 last_fall = 0
 
@@ -395,6 +413,7 @@ def main(stdscr):
                             color_pairs,
                             next_shape,
                             next_block_symbol,
+                            dotted_mode,
                         )
 
                     cleared = clear_lines(board)
@@ -425,14 +444,27 @@ def main(stdscr):
                 color_pairs,
                 next_shape=next_shape,
                 next_block_symbol=next_block_symbol,
+                dotted_mode=dotted_mode,
             )
-            time.sleep(0.03)
+            time.sleep(0.04)
 
         if return_to_title:
+            start_at_title = True
             continue
 
-        game_over_action = draw_game_over(stdscr, board, score, best_score, colored_mode, color_pairs)
+        game_over_action, colored_mode = draw_game_over(
+            stdscr,
+            board,
+            score,
+            best_score,
+            colored_mode,
+            color_pairs,
+            dotted_mode,
+        )
+        if game_over_action == "retry":
+            continue
         if game_over_action == "title":
+            start_at_title = True
             continue
         break
 

@@ -13,20 +13,22 @@ from board_ui import (
 
 #-----------------------------------------------------------------------------
 
-def draw_info_panel(stdscr, score, best_score, colored_mode, color_pairs, next_shape, next_block_symbol):
+def draw_info_panel(stdscr, score, best_score, colored_mode, color_pairs, next_shape, next_block_symbol, dotted_mode=False):
     """Gambar skor, status warna, dan pratinjau balok berikutnya."""
     status_inner_width = STATUS_PANEL_WIDTH - 6
     card_width = status_inner_width - 2
     content = {}
     for start_row, text in (
         (3, f"Score: {score}"),
-        (8, f"Best: {best_score}"),
-        (13, f"Color: {'ON' if colored_mode else 'OFF'}"),
+        (7, f"Best: {best_score}"),
+        (11, f"Color: {'ON' if colored_mode else 'OFF'}"),
     ):
         top, middle, bottom = text_box(text, card_width)
         content.update({start_row: top, start_row + 1: middle, start_row + 2: bottom})
 
-    top, middle, bottom = text_box("[C] Toggle color", 25)
+    top, middle, bottom = text_box("[C] Toggle color", card_width)
+    content.update({15: top, 16: middle, 17: bottom})
+    top, middle, bottom = text_box(f"[X] Dots: {'ON' if dotted_mode else 'OFF'}", card_width)
     content.update({19: top, 20: middle, 21: bottom})
     draw_right_panel(
         stdscr,
@@ -94,6 +96,7 @@ def draw(
     line_clear_progress=None,
     next_shape=(),
     next_block_symbol="",
+    dotted_mode=False,
 ):
     
     """Gambar satu frame permainan beserta panel informasi."""
@@ -111,10 +114,11 @@ def draw(
         motion_blur_rows,
         line_clear_rows=line_clear_rows,
         line_clear_progress=line_clear_progress,
+        dotted_mode=dotted_mode,
     )
-    draw_info_panel(stdscr, score, best_score, colored_mode, color_pairs, next_shape, next_block_symbol)
+    draw_info_panel(stdscr, score, best_score, colored_mode, color_pairs, next_shape, next_block_symbol, dotted_mode)
     stdscr.addstr(6 + height, 2, "Left/Right: move | Up: rotate")
-    stdscr.addstr(7 + height, 2, "Down: faster | Space: drop | ESC: pause")
+    stdscr.addstr(7 + height, 2, "Down/PgDn: faster | Space: drop | ESC: pause | X: dots")
     stdscr.refresh()
 
 #-----------------------------------------------------------------------------

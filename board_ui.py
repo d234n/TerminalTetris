@@ -92,12 +92,19 @@ def draw_board(
     blink_visible=True,
     line_clear_rows=(),
     line_clear_progress=None,
+    dotted_mode=False,
 ):
     
     """Gambar papan, balok aktif, dan efek visualnya."""
 
     border_attr = border_attribute(colored_mode, color_pairs)
     line_clear_rows = set(line_clear_rows)
+    active_cells = {(x + dx, y + dy) for dx, dy in shape}
+    motion_blur_cells = {
+        (x + dx, blur_y + dy)
+        for blur_y in motion_blur_rows
+        for dx, dy in shape
+    }
     stdscr.addstr(1, 2, " " + "__" * (width + 2), border_attr)
     stdscr.addstr(2, 2, "|" + "#%" * (width + 2) + "|", border_attr)
 
@@ -108,16 +115,8 @@ def draw_board(
 
         for col in range(width):
             cell = board[row][col]
-            is_active_piece = False
-            is_motion_blur = False
-
-            for dx, dy in shape:
-                if x + dx == col:
-                    if y + dy == row:
-                        is_active_piece = True
-                        break
-                    if any(blur_y + dy == row for blur_y in motion_blur_rows):
-                        is_motion_blur = True
+            is_active_piece = (col, row) in active_cells
+            is_motion_blur = (col, row) in motion_blur_cells
 
             attribute = curses.A_NORMAL
             if line_clear_progress is not None:
@@ -160,6 +159,8 @@ def draw_board(
             elif pause_blink:
                 cell = ".."
                 attribute = curses.A_DIM
+            elif dotted_mode and not cell:
+                cell = ". "
             elif colored_mode and cell:
                 attribute = curses.color_pair(color_pairs[cell])
 

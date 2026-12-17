@@ -1,7 +1,7 @@
 import curses
 
 from config import height
-from board_ui import draw_board, draw_right_panel
+from board_ui import draw_board, draw_right_panel, text_box
 from board_ui import BORDER_COLOR_PAIR
 
 #-----------------------------------------------------------------------------
@@ -13,7 +13,7 @@ _TITLE_FONT = {
     "I": ("###", " # ", "###"),
     "L": ("#   ", "#   ", "### "),
     "M": ("#   #", "## ##", "# # #"),
-    "N": ("#  #", "## #", "# ##"),
+    "N": ("##  #", "# # #", "#  ##"),
     "R": ("####", "### ", "#  #"),
     "S": ("### ", "#__ ", "___#"),
     "T": ("###", " # ", " # "),
@@ -52,13 +52,14 @@ def draw_title_screen(
     color_pairs=None,
     motion_blur_rows=(),
     blink_visible=True,
+    dotted_mode=False,
 ):
     
     """Gambar papan demo, logo, dan petunjuk untuk memulai game."""
 
     color_pairs = color_pairs or {}
     stdscr.erase()
-    draw_board(stdscr, board, shape, x, y, block_symbol, colored_mode, color_pairs, motion_blur_rows)
+    draw_board(stdscr, board, shape, x, y, block_symbol, colored_mode, color_pairs, motion_blur_rows, dotted_mode=dotted_mode)
 
     inner_width = 72
     title_width = max(map(len, _TITLE_ART))
@@ -66,19 +67,20 @@ def draw_title_screen(
     title_box_top = "+" + "-" * title_width + "+"
     title_box_bottom = title_box_top
     prompt_box_width = 25
-    prompt_box_top = "+" + "-" * (prompt_box_width - 2) + "+"
-    prompt_box_text = "| Press Space to start. |"
-    prompt_box_bottom = prompt_box_top
     content = {
         5: title_box_top,
         6: "|" + _TITLE_ART[0] + "|",
         7: "|" + _TITLE_ART[1] + "|",
         8: "|" + _TITLE_ART[2] + "|",
         9: title_box_bottom,
-        14: prompt_box_top,
-        15: prompt_box_text if blink_visible else "|" + " " * (prompt_box_width - 2) + "|",
-        16: prompt_box_bottom,
     }
+    prompt_top, prompt_middle, prompt_bottom = text_box(
+        "Press Space to start." if blink_visible else "", prompt_box_width
+    )
+    content.update({11: prompt_top, 12: prompt_middle, 13: prompt_bottom})
+    for start_row, text in ((15, "[C] Toggle color"), (19, "[X] Toggle dots")):
+        top, middle, bottom = text_box(text, prompt_box_width)
+        content.update({start_row: top, start_row + 1: middle, start_row + 2: bottom})
     colorful_rows = {
         6: (len(_TITLE_ART[0]), _TITLE_SEGMENTS[0], title_box_width),
         7: (len(_TITLE_ART[1]), _TITLE_SEGMENTS[1], title_box_width),
